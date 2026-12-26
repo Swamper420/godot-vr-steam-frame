@@ -110,8 +110,8 @@ static func build() -> Array:
 	_b("perf/dynamic_res", "Dynamic resolution", true, "Lowers resolution for a moment instead of dropping frames.")
 	_r("perf/dynamic_min", "Lowest dynamic scale", 0.7, [0.5, 1.0, 0.05], "x", "Dynamic resolution never goes below this.", {needs = "perf/dynamic_res"})
 	_r("perf/gpu_target", "GPU headroom target", 0.85, [0.6, 0.95, 0.05], "", "Share of each frame the GPU may use before resolution drops.", {pct = true, needs = "perf/dynamic_res"})
-	_o("perf/foveation", "Foveated rendering", 3, ["Off", "Low", "Medium", "High"], "Renders the edges of your view at lower detail.")
-	_b("perf/foveation_dynamic", "Dynamic foveation", true, "Foveation only rises when the GPU is busy.", {needs = "perf/foveation"})
+	_o("perf/foveation", "Foveated rendering", 0, ["Off", "Low", "Medium", "High"], "Renders the edges of your view at lower detail. Leave Off if your headset flickers.")
+	_b("perf/foveation_dynamic", "Dynamic foveation", false, "Foveation only rises when the GPU is busy.", {needs = "perf/foveation"})
 	_grp = "Desktop window"
 	_i("perf/desktop_fps", "Desktop frame cap", 0, [0, 240, 10], "fps", "0 means no cap.")
 	_b("perf/vsync", "Vertical sync", true, "Desktop play only. The headset has its own timing.")
@@ -156,7 +156,7 @@ static func build() -> Array:
 	_grp = "Snowballs"
 	_o("throw/packing", "Snow packing", 1, ["Instant", "Squeeze to pack", "Two-handed"], "How a scoop of snow turns into a proper ball. Tighter balls fly faster and hit harder.")
 	_b("throw/ground_scoop", "Scoop from the ground", true, "Grab any snow you can reach, not only the drifts.")
-	_r("throw/reach_assist", "Reach assist", 0.35, [0.0, 1.2, 0.05], "m", "Extra reach for scooping, so you bend less.")
+	_r("throw/reach_assist", "Reach assist", 0.55, [0.0, 1.2, 0.05], "m", "Extra reach for scooping, so you bend less.")
 	_i("throw/pouch_size", "Pouch size", 6, [0, 12, 1], "balls", "Snowballs you can carry on your hip.")
 	_o("throw/pouch_side", "Pouch side", 0, ["Throwing hand", "Shield hand", "Chest"], "Where the snowball pouch hangs.")
 	_grp = "Shield"

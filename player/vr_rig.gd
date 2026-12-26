@@ -167,13 +167,34 @@ func _lift() -> float:
 
 
 func _measure(delta: float) -> void:
-	if _seat_wait < 0.0: return
+	var posture: int = int(Settings.value("vr/posture"))
+	var cy: float = cam.position.y
+	var tracked: bool = cam.position.length_squared() > 0.0001
+	# In standing mode, a floor-referenced runtime (STAGE / LOCAL_FLOOR) already places the eyes
+	# at real height above the floor. Never keep a no-floor lift once a real floor height is seen.
+	if posture == 0 and cy > 0.70:
+		_seat = 0.0
+		_seat_wait = -1.0
+		return
+	# In seated mode, re-calibrate if tracking settled after an early near-zero sample.
+	if posture == 1 and _seat_wait < 0.0 and tracked and cy + _seat > 2.25:
+		_seat = clampf(EYE_TARGET - cy, 0.0, 1.65)
+		return
+	if _seat_wait < 0.0:
+		return
 	_seat_wait -= delta
-	if cam.position.length_squared() > 0.0001: _seat_sum += cam.position.y; _seat_n += 1
+	if tracked:
+		_seat_sum += cy
+		_seat_n += 1
 	if _seat_wait < 0.0 and _seat_n > 0:
 		var y := _seat_sum / _seat_n
-		# Seated: raise to standing eye height. Also when the runtime gave us no floor (origin at the head).
-		_seat = EYE_TARGET - y if Settings.value("vr/posture") == 1 or y < 0.45 else 0.0
+		if posture == 1:
+			_seat = clampf(EYE_TARGET - y, 0.0, 1.65)
+		elif absf(y) < 0.30:
+			# Only lift in standing mode when the runtime has no floor (LOCAL origin at head).
+			_seat = EYE_TARGET - y
+		else:
+			_seat = 0.0
 
 
 # ---------------------------------------------------------------- frame
@@ -318,7 +339,8 @@ func _dig(s: HandState) -> void:
 	s.crunch_t -= get_process_delta_time()
 	if s.crunch_t > 0.0: return
 	s.crunch_t = 0.05
-	var at: Vector3 = player.find_snow(s.palm, -0.09, Settings.value("throw/ground_scoop"))
+	var reach := maxf(float(Settings.value("throw/reach_assist")) * 0.6, 0.12)
+	var at: Vector3 = player.find_snow(s.palm, reach, Settings.value("throw/ground_scoop"))
 	if at != Vector3.INF: _scoop(s, at)
 
 
@@ -569,9 +591,6 @@ func _edge(key: String) -> bool:
 
 func _buttons(delta: float) -> void:
 	var p := player
-	if _edge("ctl/vr_menu") and Game.ui:
-		if Game.menu_open and Game.ui.has_method("close"): Game.ui.close()
-		elif Game.state == Game.State.PLAYING and Game.ui.has_method("open_menu"): Game.ui.open_menu("pause")
 	if Game.menu_open or p.in_menu or not p.alive: return
 	var same := solo() >= 0 and Bind.vr(Settings.value("ctl/vr_jump"))[0] == Bind.vr(Settings.value("ctl/vr_power"))[0]
 	var jump := false; var power := false

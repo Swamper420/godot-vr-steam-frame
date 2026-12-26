@@ -211,8 +211,10 @@ func _physics_process(_d: float) -> void:
 
 
 var _menu_was := true
+var _alt_menu_was := true
 func _poll_menu_button() -> void:
-	var p := str(Settings.value("ctl/vr_menu")).split(":")
+	var bind := str(Settings.value("ctl/vr_menu"))
+	var p := bind.split(":")
 	var side := UiFormat.hand_name(p[1]) if p.size() > 1 else ""
 	var on := false
 	for i in 2:
@@ -220,16 +222,37 @@ func _poll_menu_button() -> void:
 			var t := UiVr.tracker(i)
 			var v: Variant = t.get_input(p[0]) if t else null
 			on = on or (v is bool and v)
-	if on and not _menu_was and not menu.capture.is_valid():
-		if _open and Game.state == Game.State.PLAYING:
-			UiKit.sound("close")
-			close()
-		elif _open and vr:
-			vr.recenter(false)
-		elif Game.state == Game.State.PLAYING:
+	# Controllers whose system/menu buttons are intercepted by the runtime (e.g. PSVR2 Sense, Index)
+	# can also open the pause menu with the unused movement-hand Y/Triangle (by_button) or select_button.
+	var alt := false
+	if bind == "menu_button:any":
+		for i in 2:
+			var t := UiVr.tracker(i)
+			var v: Variant = t.get_input("select_button") if t else null
+			on = on or (v is bool and v)
+		if not _open and Game.state == Game.State.PLAYING and int(Settings.value("access/one_handed")) == 0:
+			var move_hand := int(Settings.value("ctl/move_hand"))
+			var crouch := str(Settings.value("ctl/vr_crouch"))
+			var crouch_uses_move_by := crouch == "by_button:move" or crouch == "by_button:any" or (crouch == "by_button:left" and move_hand == 0) or (crouch == "by_button:right" and move_hand == 1)
+			if not crouch_uses_move_by:
+				var tm := UiVr.tracker(move_hand)
+				var bv: Variant = tm.get_input("by_button") if tm else null
+				alt = bv is bool and bv
+	if not menu.capture.is_valid():
+		if on and not _menu_was:
+			if _open and Game.state == Game.State.PLAYING:
+				UiKit.sound("close")
+				close()
+			elif _open and vr:
+				vr.recenter(false)
+			elif Game.state == Game.State.PLAYING:
+				menu.set_device("vr")
+				open_menu("pause")
+		elif alt and not _alt_menu_was and not _open and Game.state == Game.State.PLAYING:
 			menu.set_device("vr")
 			open_menu("pause")
 	_menu_was = on
+	_alt_menu_was = alt
 
 
 # ---------------------------------------------------------------- flow

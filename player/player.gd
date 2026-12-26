@@ -274,15 +274,19 @@ func spawn_at(xf: Transform3D) -> void:
 func find_snow(pos: Vector3, reach: float, ground := true) -> Vector3:
 	var w := Game.world
 	if w == null or not w.has_method("ground_height") or (w.has_method("is_generated") and not w.is_generated()):
-		return Vector3(pos.x, global_position.y, pos.z) if pos.y - global_position.y < 0.12 + reach else Vector3.INF
-	var h: float = w.ground_height(pos.x, pos.z)
-	var p := Vector3(pos.x, h, pos.z)
-	if pos.y - h < 0.10 + reach and pos.y - h > -0.9 and (ground or h > global_position.y + 0.18):
-		if not w.has_method("is_snow") or w.is_snow(p): return p
-	if w.has_method("is_snow") and w.is_snow(pos): return pos
+		return Vector3(pos.x, global_position.y, pos.z) if pos.y - global_position.y < 0.20 + reach else Vector3.INF
+	var has_is_snow: bool = w.has_method("is_snow")
+	for off: Vector2 in [Vector2.ZERO, Vector2(0.28, 0), Vector2(-0.28, 0), Vector2(0, 0.28), Vector2(0, -0.28)]:
+		var sx: float = pos.x + off.x
+		var sz: float = pos.z + off.y
+		var h: float = w.ground_height(sx, sz)
+		var p := Vector3(sx, h, sz)
+		if pos.y - h < 0.18 + reach and pos.y - h > -0.9 and (ground or h > global_position.y + 0.18):
+			if not has_is_snow or w.is_snow(p): return p
+	if has_is_snow and w.is_snow(pos): return pos
 	# ledges, car roofs, barrels: whatever is snowed over right under the hand
 	if w.has_method("surface_at"):
-		var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.15, pos + Vector3.DOWN * (0.12 + reach), Defs.L_WORLD | Defs.L_DYNAMIC)
+		var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.18, pos + Vector3.DOWN * (0.20 + reach), Defs.L_WORLD | Defs.L_DYNAMIC)
 		var r := get_world_3d().direct_space_state.intersect_ray(q)
 		if r and r.normal.y > 0.5 and w.surface_at(r.collider, r.position) == "snow" and (ground or r.position.y > global_position.y + 0.18):
 			return r.position

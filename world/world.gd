@@ -807,7 +807,7 @@ func ground_height(x: float, z: float) -> float:
 func is_snow(pos: Vector3) -> bool:
 	if ter == null or not _bounds.has_point(pos) or ter.solid(pos.x, pos.z) > 0.0:
 		return false
-	return absf(pos.y - ter.height(pos.x, pos.z)) < 0.5 and ter.sample(ter.D, pos.x, pos.z) > 0.16
+	return absf(pos.y - ter.height(pos.x, pos.z)) < 0.5 and ter.sample(ter.D, pos.x, pos.z) > 0.04
 
 
 func spawn_points(kind: String) -> Array[Transform3D]:

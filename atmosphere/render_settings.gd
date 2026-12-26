@@ -123,7 +123,8 @@ func _apply_xr() -> void:
 	var fdyn: bool = Settings.value("perf/foveation_dynamic")
 	_xr.foveation_level = fov
 	_xr.foveation_dynamic = fdyn and fov > 0
-	_apply_vrs()
+	if fov > 0:
+		_apply_vrs()
 	for v in _vps:
 		if is_instance_valid(v) and v.use_xr:
 			v.vrs_mode = Viewport.VRS_XR if fov > 0 else Viewport.VRS_DISABLED
@@ -140,9 +141,11 @@ func _apply_xr() -> void:
 ## Desktop GPUs foveate through variable rate shading rather than the OpenXR extension.
 func _apply_vrs() -> void:
 	var fov: int = Settings.value("perf/foveation")
-	var k := lerpf(0.35, 1.0, _fov_pressure) if Settings.value("perf/foveation_dynamic") else 1.0
-	_xr.vrs_min_radius = [40.0, 34.0, 26.0, 18.0][fov]
-	_xr.vrs_strength = maxf([0.1, 0.6, 1.0, 1.6][fov] * k, 0.1)
+	if fov <= 0:
+		return
+	var k := lerpf(0.5, 1.0, _fov_pressure) if Settings.value("perf/foveation_dynamic") else 1.0
+	_xr.vrs_min_radius = [40.0, 36.0, 28.0, 22.0][fov]
+	_xr.vrs_strength = maxf([0.1, 0.45, 0.75, 1.1][fov] * k, 0.1)
 
 
 func _reset_dyn() -> void:
@@ -195,12 +198,13 @@ func govern(gpu: float, delta: float) -> void:
 	_busy = _busy + delta if gpu > target else 0.0
 	var up := dyn + STEP
 	_idle = _idle + delta if gpu * (up * up) / (dyn * dyn) < target * 0.90 else 0.0
-	var fp := move_toward(_fov_pressure, 1.0 if gpu > target * 0.92 else 0.0, delta * 0.4)
-	if absf(fp - _fov_pressure) > 0.0:
-		var q := roundf(fp * 4.0) != roundf(_fov_pressure * 4.0)
-		_fov_pressure = fp
-		if q and _xr and _xr.is_initialized():
-			_apply_vrs()
+	if int(Settings.value("perf/foveation")) > 0 and Settings.value("perf/foveation_dynamic"):
+		var fp := move_toward(_fov_pressure, 1.0 if gpu > target * 0.92 else 0.0, delta * 0.25)
+		if absf(fp - _fov_pressure) > 0.0:
+			var q := roundf(fp * 2.0) != roundf(_fov_pressure * 2.0)
+			_fov_pressure = fp
+			if q and _xr and _xr.is_initialized():
+				_apply_vrs()
 	if _cool > 0.0:
 		return
 	var lo: float = Settings.value("perf/dynamic_min")

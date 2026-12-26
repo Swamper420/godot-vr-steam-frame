@@ -95,6 +95,11 @@ func setup(m: UiMenu, viewport: SubViewport) -> void:
 	for k in ["ui/menu_distance", "ui/menu_scale"]:
 		Settings.watch(k, self, func(_v: Variant) -> void:
 			if open: recenter(false))
+	Events.player_respawned.connect(func(pid: int) -> void:
+		if open:
+			var vrp: Node = Game.players.vr_player() if Game.players and Game.players.has_method("vr_player") else null
+			if vrp and vrp.pid == pid:
+				recenter(true))
 	_rebuild(1.0, 1.0)
 	visible = false
 	set_process(false)
@@ -119,15 +124,25 @@ func _rebuild(dist: float, scale_: float) -> void:
 	height = width * PX.y / PX.x
 	radius = maxf(dist * CURVE, width * 0.7)
 	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 28
-	for i in n + 1:
-		var u := float(i) / n
-		var a := (u - 0.5) * width / radius
-		for v in 2:
-			st.set_uv(Vector2(u, v))
-			st.set_normal(Vector3(-sin(a), 0, cos(a)))
-			st.add_vertex(Vector3(sin(a) * radius, (0.5 - v) * height, radius * (1.0 - cos(a))))
+	for i in n:
+		var u0 := float(i) / n
+		var u1 := float(i + 1) / n
+		var a0 := (u0 - 0.5) * width / radius
+		var a1 := (u1 - 0.5) * width / radius
+		var n0 := Vector3(-sin(a0), 0, cos(a0))
+		var n1 := Vector3(-sin(a1), 0, cos(a1))
+		var tl := Vector3(sin(a0) * radius, 0.5 * height, radius * (1.0 - cos(a0)))
+		var tr := Vector3(sin(a1) * radius, 0.5 * height, radius * (1.0 - cos(a1)))
+		var br := Vector3(sin(a1) * radius, -0.5 * height, radius * (1.0 - cos(a1)))
+		var bl := Vector3(sin(a0) * radius, -0.5 * height, radius * (1.0 - cos(a0)))
+		# Clockwise from +Z (viewer side) so FRONT_FACING is true in panel.gdshader.
+		for vert in [[tl, n0, Vector2(u0, 0)], [tr, n1, Vector2(u1, 0)], [br, n1, Vector2(u1, 1)],
+				[tl, n0, Vector2(u0, 0)], [br, n1, Vector2(u1, 1)], [bl, n0, Vector2(u0, 1)]]:
+			st.set_normal(vert[1])
+			st.set_uv(vert[2])
+			st.add_vertex(vert[0])
 	panel.mesh = st.commit()
 	shape.shape = panel.mesh.create_trimesh_shape()
 	shape.shape.backface_collision = true
@@ -150,8 +165,9 @@ func show_panel() -> void:
 	_alpha = 0.0
 	set_process(true)
 	recenter(true)
-	for h in hands: # do not click with a trigger that was already held for throwing
+	for h in hands: # do not click or go back with a button that was already held
 		h.trigger = true
+		h.by = true
 
 
 func hide_panel() -> void:
