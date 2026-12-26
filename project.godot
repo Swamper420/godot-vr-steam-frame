@@ -1,0 +1,46 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Steam Frame VR"
+config/description="Cross-platform Godot 4.8 OpenXR VR game for Windows (x86_64) and Linux ARM64 (Steam Frame) with dynamic and eye-tracked foveated rendering."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/vsync/vsync_mode=0
+
+[physics]
+
+common/physics_ticks_per_second=90
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true
+anti_aliasing/quality/msaa_3d=2
+vrs/mode=2
+
+[xr]
+
+openxr/enabled=true
+openxr/reference_space=2
+openxr/foveation_level=3
+openxr/foveation_dynamic=true
+openxr/foveation_with_subsampled_images=true
+openxr/extensions/eye_gaze_interaction=true
+openxr/extensions/hand_tracking=true
+shaders/enabled=true

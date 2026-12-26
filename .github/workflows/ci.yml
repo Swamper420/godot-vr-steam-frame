@@ -1,0 +1,92 @@
+name: CI Build (Windows x86_64 & Linux ARM64)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE_TAG: "4.8-stable"
+  GODOT_TEMPLATE_DIR: "4.8.stable"
+  EXPORT_NAME: "steam-frame-vr"
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x86_64
+            preset: "Windows Desktop"
+            out_dir: build/windows
+            binary: steam-frame-vr.exe
+            archive_ext: zip
+          - target: linux-arm64
+            preset: "Linux ARM64"
+            out_dir: build/linux-arm64
+            binary: steam-frame-vr.arm64
+            archive_ext: tar.gz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot ${{ env.GODOT_RELEASE_TAG }} editor & export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-ci
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-${{ env.GODOT_RELEASE_TAG }}-linux-x86_64-v1
+
+      - name: Install Godot ${{ env.GODOT_RELEASE_TAG }} and export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          curl -fSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64.zip"
+          unzip -o /tmp/godot.zip -d ~/.cache/godot-ci
+          mv ~/.cache/godot-ci/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64 ~/.cache/godot-ci/godot
+          chmod +x ~/.cache/godot-ci/godot
+
+          curl -fSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz"
+          unzip -o /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/
+          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates
+
+      - name: Import & validate Godot project
+        run: |
+          ~/.cache/godot-ci/godot --headless --import --quit
+
+      - name: Export ${{ matrix.preset }}
+        run: |
+          mkdir -p "${{ matrix.out_dir }}"
+          ~/.cache/godot-ci/godot --headless --verbose --export-release "${{ matrix.preset }}" "${{ matrix.out_dir }}/${{ matrix.binary }}"
+          ls -lh "${{ matrix.out_dir }}"
+
+      - name: Package artifact
+        run: |
+          mkdir -p dist
+          if [ "${{ matrix.target }}" = "linux-arm64" ]; then
+            chmod +x "${{ matrix.out_dir }}/${{ matrix.binary }}"
+            cp scripts/launch-steam-frame.sh "${{ matrix.out_dir }}/"
+            chmod +x "${{ matrix.out_dir }}/launch-steam-frame.sh"
+            tar -C "${{ matrix.out_dir }}" -czf "dist/${EXPORT_NAME}-${{ matrix.target }}.tar.gz" .
+          else
+            (cd "${{ matrix.out_dir }}" && zip -r "../../dist/${EXPORT_NAME}-${{ matrix.target }}.zip" .)
+          fi
+          ls -lh dist
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EXPORT_NAME }}-${{ matrix.target }}
+          path: dist/${{ env.EXPORT_NAME }}-${{ matrix.target }}.${{ matrix.archive_ext }}
+          retention-days: 14
