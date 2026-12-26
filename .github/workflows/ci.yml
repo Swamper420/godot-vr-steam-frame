@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   GODOT_VERSION: "4.7.2"
   GODOT_RELEASE_TAG: "4.7.2-stable"
@@ -15,89 +19,94 @@ env:
 
 jobs:
   build:
-    name: Build (${{ matrix.target }})
+    name: Build & Test (All Targets)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: linux-x86_64
-            preset: "Linux Desktop"
-            out_dir: builds/linux-x64
-            binary: SnowballScuffle.x86_64
-            archive_ext: tar.gz
-          - target: windows-x86_64
-            preset: "Windows Desktop"
-            out_dir: builds/windows-x64
-            binary: SnowballScuffle.exe
-            archive_ext: zip
-          - target: steam-frame-arm64
-            preset: "Steam Frame (Linux ARM64)"
-            out_dir: builds/steam-frame-arm64
-            binary: SnowballScuffle.arm64
-            archive_ext: tar.gz
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-      - name: Cache Godot ${{ env.GODOT_RELEASE_TAG }} editor & export templates
+      - name: Cache Godot ${{ env.GODOT_RELEASE_TAG }} editor & slim export templates
         id: godot-cache
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/godot-ci
             ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
-          key: godot-${{ env.GODOT_RELEASE_TAG }}-linux-x86_64-v1
+          key: godot-${{ env.GODOT_RELEASE_TAG }}-linux-x86_64-slim-v1
 
-      - name: Install Godot ${{ env.GODOT_RELEASE_TAG }} and export templates
+      - name: Install Godot ${{ env.GODOT_RELEASE_TAG }} and needed export templates
         if: steps.godot-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
-          curl -fSL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64.zip"
-          unzip -o /tmp/godot.zip -d ~/.cache/godot-ci
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64.zip" &
+          p1=$!
+          curl -fsSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz" &
+          p2=$!
+          wait "$p1" && wait "$p2"
+
+          unzip -oq /tmp/godot.zip -d ~/.cache/godot-ci
           mv ~/.cache/godot-ci/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64 ~/.cache/godot-ci/godot
           chmod +x ~/.cache/godot-ci/godot
 
-          curl -fSL -o /tmp/templates.tpz \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz"
-          unzip -o /tmp/templates.tpz -d /tmp/templates
-          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
-          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates
+          # Extract only the 3 release templates we actually export (keeps cache ~4x smaller)
+          unzip -oqj /tmp/templates.tpz \
+            "templates/version.txt" \
+            "templates/linux_release.x86_64" \
+            "templates/linux_release.arm64" \
+            "templates/windows_release_x86_64*.exe" \
+            -d ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
+          rm -f /tmp/godot.zip /tmp/templates.tpz
 
-      - name: Import & validate Godot project
+      - name: Cache Godot imported assets
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot/imported
+            .godot/uid_cache.bin
+            .godot/global_script_class_cache.cfg
+          key: godot-import-${{ env.GODOT_RELEASE_TAG }}-${{ hashFiles('project.godot', '**/*.import', '**/*.webp', '**/*.png', '**/*.ogg', '**/*.wav') }}
+          restore-keys: |
+            godot-import-${{ env.GODOT_RELEASE_TAG }}-
+
+      - name: Import, validate & test
         run: |
           ~/.cache/godot-ci/godot --headless --import --quit
-
-      - name: Check settings coverage
-        run: |
           bash tests/check_settings.sh
-
-      - name: Run player unit tests
-        run: |
           ~/.cache/godot-ci/godot --headless --path . -s player/test/unit.gd
 
-      - name: Export ${{ matrix.preset }}
+      - name: Export all 3 targets
         run: |
-          mkdir -p "${{ matrix.out_dir }}"
-          ~/.cache/godot-ci/godot --headless --verbose --export-release "${{ matrix.preset }}" "${{ matrix.out_dir }}/${{ matrix.binary }}"
-          ls -lh "${{ matrix.out_dir }}"
+          mkdir -p builds/linux-x64 builds/windows-x64 builds/steam-frame-arm64
+          ~/.cache/godot-ci/godot --headless --export-release "Linux Desktop" builds/linux-x64/SnowballScuffle.x86_64
+          ~/.cache/godot-ci/godot --headless --export-release "Windows Desktop" builds/windows-x64/SnowballScuffle.exe
+          ~/.cache/godot-ci/godot --headless --export-release "Steam Frame (Linux ARM64)" builds/steam-frame-arm64/SnowballScuffle.arm64
 
-      - name: Package artifact
+      - name: Package artifacts in parallel
         run: |
           mkdir -p dist
-          if [ "${{ matrix.archive_ext }}" = "tar.gz" ]; then
-            chmod +x "${{ matrix.out_dir }}/${{ matrix.binary }}"
-            tar -C "${{ matrix.out_dir }}" -czf "dist/${EXPORT_NAME}-${{ matrix.target }}.tar.gz" .
+          chmod +x builds/linux-x64/SnowballScuffle.x86_64 builds/steam-frame-arm64/SnowballScuffle.arm64
+          if command -v pigz >/dev/null 2>&1; then
+            TAR_COMPRESS=(--use-compress-program=pigz)
           else
-            (cd "${{ matrix.out_dir }}" && zip -r "../../dist/${EXPORT_NAME}-${{ matrix.target }}.zip" .)
+            TAR_COMPRESS=(-z)
           fi
+          tar "${TAR_COMPRESS[@]}" -C builds/linux-x64 -cf "dist/${EXPORT_NAME}-linux-x86_64.tar.gz" . &
+          p1=$!
+          tar "${TAR_COMPRESS[@]}" -C builds/steam-frame-arm64 -cf "dist/${EXPORT_NAME}-steam-frame-arm64.tar.gz" . &
+          p2=$!
+          (cd builds/windows-x64 && zip -q -r "../../dist/${EXPORT_NAME}-windows-x86_64.zip" .) &
+          p3=$!
+          wait "$p1" && wait "$p2" && wait "$p3"
           ls -lh dist
 
-      - name: Upload build artifact
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.EXPORT_NAME }}-${{ matrix.target }}
-          path: dist/${{ env.EXPORT_NAME }}-${{ matrix.target }}.${{ matrix.archive_ext }}
+          name: ${{ env.EXPORT_NAME }}-all-targets
+          path: dist/*
           retention-days: 14
