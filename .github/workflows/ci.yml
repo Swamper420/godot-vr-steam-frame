@@ -65,6 +65,10 @@ jobs:
         run: |
           ~/.cache/godot-ci/godot --headless --import --quit
 
+      - name: Run headless smoke test
+        run: |
+          ~/.cache/godot-ci/godot --headless --script res://tests/smoke_test.gd
+
       - name: Export ${{ matrix.preset }}
         run: |
           mkdir -p "${{ matrix.out_dir }}"
