@@ -15,7 +15,7 @@ var _side := 0
 func _ready() -> void:
 	_bag = Kit.gear_node("pouch", Color.WHITE); _bag.set_instance_shader_parameter("snow", 0.10); add_child(_bag)
 	_balls = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = Kit.mesh("ball_low"); mm.instance_count = SPOTS.size(); mm.visible_instance_count = 0
+	mm.mesh = Kit.mesh("ball_low" if ResourceLoader.exists("res://player/mesh/ball_low.res") else "ball"); mm.instance_count = SPOTS.size(); mm.visible_instance_count = 0
 	for i in SPOTS.size():
 		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i * 1.3, i * 2.1, i)).scaled(Vector3.ONE * 0.044), SPOTS[i]))
 	_balls.multimesh = mm; _balls.material_override = Kit.ball_mat(); _balls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

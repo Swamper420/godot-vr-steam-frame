@@ -350,7 +350,7 @@ func _squeeze(s: HandState, delta: float) -> void:
 			p.pack(s.i, delta * (0.55 + clampf(rub, 0.0, 1.5) * 1.3))
 			s.crunch_t -= delta
 			if s.crunch_t <= 0.0:
-				s.crunch_t = randf_range(0.05, 0.11); var a := 0.25 + 0.45 * p.held_q[s.i]
+				s.crunch_t = randf_range(0.05, 0.11); var a: float = 0.25 + 0.45 * float(p.held_q[s.i])
 				s.pulses.append([0.0, a, 0.02]); o.pulses.append([0.0, a, 0.02])
 				if randf() < 0.25: p.pack(s.i, 0.0, true)
 	if p.held_q[s.i] >= 1.0:       # solid: one crisp knock tells the hand it is done
@@ -368,7 +368,7 @@ func _let_go(s: HandState) -> void:
 		haptic(s.i, 0.6, 0.06); return
 	if v.length() < 1.1:
 		p.throw_ball(s.i, pos, v + p.velocity); return
-	var out := shape_throw(v) + p.velocity * 0.6
+	var out: Vector3 = shape_throw(v) + p.velocity * 0.6
 	var a: Array = p.aim_assist(pos, out)
 	p.throw_ball(s.i, pos, a[0], origin.global_basis * s.est.angular, a[1])
 	haptic(s.i, clampf(0.25 + v.length() * 0.05, 0.0, 0.9), 0.045)
@@ -510,7 +510,7 @@ func _arm_swing(delta: float, blocked: bool) -> float:
 func _teleport(delta: float, stick: Vector2, hand: int, blocked: bool) -> void:
 	_tele_cd -= delta
 	if _beam == null:
-		var bits := 1 << (Kit.LAYER_VIEWMODEL + player.slot)
+		var bits: int = 1 << (Kit.LAYER_VIEWMODEL + int(player.slot))
 		_beam = Arc.new(); _beam.setup(bits, Color(0.7, 0.88, 1.0, 0.8)); add_child(_beam)
 		_marker = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(0.9, 0.9); pm.subdivide_width = 6; pm.subdivide_depth = 6; _marker.mesh = pm
 		var m := ShaderMaterial.new(); m.shader = Kit.res("shaders/marker.gdshader"); _marker.material_override = m

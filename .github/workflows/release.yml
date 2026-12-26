@@ -1,4 +1,4 @@
-name: Release (Windows x86_64 & Linux ARM64)
+name: Release (Linux x86_64, Windows x86_64 & Steam Frame ARM64)
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v0.1.0)"
+        description: "Release tag (e.g. v1.0.0)"
         required: true
         type: string
 
@@ -15,10 +15,10 @@ permissions:
   contents: write
 
 env:
-  GODOT_VERSION: "4.8"
-  GODOT_RELEASE_TAG: "4.8-stable"
-  GODOT_TEMPLATE_DIR: "4.8.stable"
-  EXPORT_NAME: "steam-frame-vr"
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE_TAG: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+  EXPORT_NAME: "snowball-scuffle"
 
 jobs:
   build:
@@ -28,15 +28,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - target: linux-x86_64
+            preset: "Linux Desktop"
+            out_dir: builds/linux-x64
+            binary: SnowballScuffle.x86_64
+            archive_ext: tar.gz
           - target: windows-x86_64
             preset: "Windows Desktop"
-            out_dir: build/windows
-            binary: steam-frame-vr.exe
+            out_dir: builds/windows-x64
+            binary: SnowballScuffle.exe
             archive_ext: zip
-          - target: linux-arm64
-            preset: "Linux ARM64"
-            out_dir: build/linux-arm64
-            binary: steam-frame-vr.arm64
+          - target: steam-frame-arm64
+            preset: "Steam Frame (Linux ARM64)"
+            out_dir: builds/steam-frame-arm64
+            binary: SnowballScuffle.arm64
             archive_ext: tar.gz
 
     steps:
@@ -75,7 +80,7 @@ jobs:
           curl -fSL -o /tmp/templates.tpz \
             "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz"
           unzip -o /tmp/templates.tpz -d /tmp/templates
-          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates
 
       - name: Import & validate Godot project
@@ -91,10 +96,8 @@ jobs:
         run: |
           mkdir -p dist
           VERSION="${{ steps.version.outputs.tag }}"
-          if [ "${{ matrix.target }}" = "linux-arm64" ]; then
+          if [ "${{ matrix.archive_ext }}" = "tar.gz" ]; then
             chmod +x "${{ matrix.out_dir }}/${{ matrix.binary }}"
-            cp scripts/launch-steam-frame.sh "${{ matrix.out_dir }}/"
-            chmod +x "${{ matrix.out_dir }}/launch-steam-frame.sh"
             tar -C "${{ matrix.out_dir }}" -czf "dist/${EXPORT_NAME}-${VERSION}-${{ matrix.target }}.tar.gz" .
           else
             (cd "${{ matrix.out_dir }}" && zip -r "../../dist/${EXPORT_NAME}-${VERSION}-${{ matrix.target }}.zip" .)
@@ -142,6 +145,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: "Steam Frame VR ${{ steps.version.outputs.tag }}"
+          name: "Snowball Scuffle ${{ steps.version.outputs.tag }}"
           generate_release_notes: true
           files: release-assets/*

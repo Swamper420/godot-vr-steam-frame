@@ -239,7 +239,7 @@ func add_snow(world_pos: Vector3, ball_radius: float) -> void:
 func _see_through() -> void:
 	var near := false
 	if Settings.value("shield/see_through"):
-		var l := global_transform.affine_inverse() * player.head_xf.origin
+		var l: Vector3 = global_transform.affine_inverse() * player.head_xf.origin
 		near = absf(l.z) < 0.42 and Vector2(l.x, l.y).length() < 0.42
 	var m: Material = Kit.shield_mats(style)[1 if near else 0]
 	if _face.material_override != m: _face.material_override = m

@@ -1,4 +1,5 @@
 .godot/
 builds/
+dist/
 *.translation
 .DS_Store

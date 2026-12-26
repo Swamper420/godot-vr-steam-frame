@@ -1,4 +1,4 @@
-name: CI Build (Windows x86_64 & Linux ARM64)
+name: CI Build (Linux x86_64, Windows x86_64 & Steam Frame ARM64)
 
 on:
   push:
@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: "4.8"
-  GODOT_RELEASE_TAG: "4.8-stable"
-  GODOT_TEMPLATE_DIR: "4.8.stable"
-  EXPORT_NAME: "steam-frame-vr"
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE_TAG: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+  EXPORT_NAME: "snowball-scuffle"
 
 jobs:
   build:
@@ -21,15 +21,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - target: linux-x86_64
+            preset: "Linux Desktop"
+            out_dir: builds/linux-x64
+            binary: SnowballScuffle.x86_64
+            archive_ext: tar.gz
           - target: windows-x86_64
             preset: "Windows Desktop"
-            out_dir: build/windows
-            binary: steam-frame-vr.exe
+            out_dir: builds/windows-x64
+            binary: SnowballScuffle.exe
             archive_ext: zip
-          - target: linux-arm64
-            preset: "Linux ARM64"
-            out_dir: build/linux-arm64
-            binary: steam-frame-vr.arm64
+          - target: steam-frame-arm64
+            preset: "Steam Frame (Linux ARM64)"
+            out_dir: builds/steam-frame-arm64
+            binary: SnowballScuffle.arm64
             archive_ext: tar.gz
 
     steps:
@@ -58,16 +63,20 @@ jobs:
           curl -fSL -o /tmp/templates.tpz \
             "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz"
           unzip -o /tmp/templates.tpz -d /tmp/templates
-          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates
 
       - name: Import & validate Godot project
         run: |
           ~/.cache/godot-ci/godot --headless --import --quit
 
-      - name: Run headless smoke test
+      - name: Check settings coverage
         run: |
-          ~/.cache/godot-ci/godot --headless --script res://tests/smoke_test.gd
+          bash tests/check_settings.sh
+
+      - name: Run player unit tests
+        run: |
+          ~/.cache/godot-ci/godot --headless --path . -s player/test/unit.gd
 
       - name: Export ${{ matrix.preset }}
         run: |
@@ -78,10 +87,8 @@ jobs:
       - name: Package artifact
         run: |
           mkdir -p dist
-          if [ "${{ matrix.target }}" = "linux-arm64" ]; then
+          if [ "${{ matrix.archive_ext }}" = "tar.gz" ]; then
             chmod +x "${{ matrix.out_dir }}/${{ matrix.binary }}"
-            cp scripts/launch-steam-frame.sh "${{ matrix.out_dir }}/"
-            chmod +x "${{ matrix.out_dir }}/launch-steam-frame.sh"
             tar -C "${{ matrix.out_dir }}" -czf "dist/${EXPORT_NAME}-${{ matrix.target }}.tar.gz" .
           else
             (cd "${{ matrix.out_dir }}" && zip -r "../../dist/${EXPORT_NAME}-${{ matrix.target }}.zip" .)

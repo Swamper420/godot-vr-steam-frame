@@ -233,7 +233,7 @@ func _score(t: SnowmenTarget) -> float:
 
 
 func _separation() -> void:
-	var p = a.pos
+	var p := a.pos
 	var push := Vector3.ZERO
 	var r := a.radius()
 	for o: SnowmenAgent in m.list:
@@ -328,7 +328,7 @@ func _pick_spot(now: float, d: float) -> void:
 	var tl := target.look
 	var best := INF
 	var pick := Vector3.INF
-	var bold = m.difficulty >= 2 or a.kind == Defs.Snowman.SHIELDBEARER
+	var bold: bool = m.difficulty >= 2 or a.kind == Defs.Snowman.SHIELDBEARER
 	for i in 3:
 		var ang := base + strafe * randf_range(0.12, 0.75) * (1.0 if i else 0.4)
 		if i == 2:

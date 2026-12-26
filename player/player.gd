@@ -514,7 +514,7 @@ func _present(delta: float) -> void:
 		else:
 			b.visible = false
 		var blk := _ball_block[i]
-		var on := full and is_local and held_q[i] > 0.3 and not in_menu
+		var on: bool = full and is_local and float(held_q[i]) > 0.3 and not in_menu
 		blk.collision_layer = Defs.L_SHIELD if on else 0
 		if on: blk.global_position = b.global_position
 	avatar.update_pose(delta)

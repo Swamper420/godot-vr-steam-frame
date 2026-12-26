@@ -9,6 +9,7 @@ const GLINTS := 8
 
 var m: Node
 var _wave_mm: MultiMeshInstance3D
+var _wave_fallback := false
 var _waves: Array[Dictionary] = []
 var _glint_mm: MultiMeshInstance3D
 var _glints: Array[Dictionary] = []
@@ -17,7 +18,27 @@ var _emerging: Array[Dictionary] = []
 
 func setup(manager: Node) -> void:
 	m = manager
-	_wave_mm = m.render.prop_mmi("wave_0", WAVES)
+	if ResourceLoader.exists("res://snowmen/models/wave_0.res"):
+		_wave_mm = m.render.prop_mmi("wave_0", WAVES)
+	else:
+		_wave_fallback = true
+		var wmm := MultiMesh.new()
+		wmm.transform_format = MultiMesh.TRANSFORM_3D
+		wmm.use_custom_data = true
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.85
+		torus.outer_radius = 1.0
+		torus.rings = 24
+		torus.ring_segments = 8
+		wmm.mesh = torus
+		wmm.instance_count = WAVES
+		wmm.visible_instance_count = 0
+		_wave_mm = MultiMeshInstance3D.new()
+		_wave_mm.multimesh = wmm
+		_wave_mm.custom_aabb = AABB(Vector3(-2000, -200, -2000), Vector3(4000, 500, 4000))
+		_wave_mm.visible = false
+		_wave_mm.layers = 1 << 18
+		m.render.add_child(_wave_mm)
 	_wave_mm.material_override = m.render.prop_mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -105,7 +126,10 @@ func _tick_waves(dt: float) -> void:
 		var fade := 1.0 - pow((w.r - w.r0) / maxf(w.reach - w.r0, 0.1), 3.0)
 		var h: float = w.h * fade * minf((w.r - w.r0) * 1.2 + 0.25, 1.0)
 		var mm := _wave_mm.multimesh
-		mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, w.turn * TAU), w.pos))
+		if _wave_fallback:
+			mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, w.turn * TAU).scaled(Vector3(maxf(w.r, 0.05), maxf(h, 0.05), maxf(w.r, 0.05))), w.pos))
+		else:
+			mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, w.turn * TAU), w.pos))
 		mm.set_instance_custom_data(n, Color(w.r, h, 0.0, w.turn))
 		w.puff -= dt
 		if w.puff <= 0.0:
@@ -156,7 +180,7 @@ func _tick_glints(dt: float) -> void:
 		var tw := 1.0 if calm else 0.75 + 0.25 * sin(g.t * 26.0)
 		# grows with distance so it stays readable across the square
 		var s := clampf(a.cam_d * 0.050, 0.35, 2.6) * (0.35 + 0.65 * f) * tw
-		var p := a.head_position() + a.look_dir() * (a.info.head_r * a.scale_f + 0.06) + Vector3(0, 0.04, 0)
+		var p: Vector3 = a.head_position() + a.look_dir() * (a.info.head_r * a.scale_f + 0.06) + Vector3(0, 0.04, 0)
 		_glint_mm.multimesh.set_instance_transform(n, Transform3D(Basis().scaled(Vector3(s, s, s)), p))
 		_glint_mm.multimesh.set_instance_custom_data(n, Color((0.4 if calm else 1.0) * (0.3 + 0.7 * f), f, 0, 0))
 		n += 1

@@ -52,6 +52,7 @@ func setup(p: Node, m: UiMessages) -> void:
 	board_low = _part(func() -> void: msgs.draw_bottom(board_low, Rect2(Vector2.ZERO, board_low.size), k, player.head_position(), player.look_dir()))
 	msgs.changed.connect(_on_msgs)
 	resized.connect(_fit)
+	_fit.call_deferred()
 	Events.snowman_hit.connect(func(i: Dictionary) -> void: _hit_mark(i.get("source", 0), i.get("zone", "") == "head" or i.get("health", 1.0) <= 0.0))
 	Events.player_damaged.connect(func(i: Dictionary) -> void:
 		if i.get("pid", 0) != player.pid: _hit_mark(i.get("source", 0), i.get("headshot", false)))
@@ -79,6 +80,8 @@ func _hit_mark(source: int, big: bool) -> void:
 
 ## Sizes follow the view, so a quarter of the screen gets a complete but smaller HUD.
 func _fit() -> void:
+	if size.x < 10 and get_parent() is Control:
+		size = (get_parent() as Control).size
 	var s := size
 	if s.x < 10:
 		return
@@ -133,7 +136,7 @@ func tick(delta: float) -> void:
 	visor.update(delta)
 	var ch: float = 0.0
 	if player.has_method("charge"): ch = player.charge()
-	elif player.rig and "charge" in player.rig: ch = player.rig.charge
+	elif player.rig and player.rig.has_method("charge"): ch = player.rig.charge()
 	cross.visible = Settings.value("hud/crosshair") and player.alive
 	if absf(ch - _charge) > 0.01 or (_charge > 0.0 and ch == 0.0):
 		_charge = ch

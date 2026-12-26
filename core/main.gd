@@ -37,6 +37,7 @@ func _ready() -> void:
 		var dev: Node = load("res://core/dev_harness.gd").new()
 		dev.name = "Dev"
 		add_child(dev)
+	Game.state_changed.connect(_on_state_changed)
 	Game.set_state(Game.State.MENU)
 	if Game.has_arg("autostart") and Game.match_ctl.has_method("host_start"):
 		await get_tree().process_frame
@@ -45,6 +46,20 @@ func _ready() -> void:
 		if Game.has_arg("tod"): cfg.time_of_day = int(Game.arg("tod"))
 		if Game.has_arg("weather"): cfg.weather = int(Game.arg("weather"))
 		Game.match_ctl.host_start(cfg)
+	else:
+		_ensure_menu_city()
+
+
+func _on_state_changed(s: int, _prev: int) -> void:
+	if s == Game.State.MENU:
+		_ensure_menu_city()
+
+
+func _ensure_menu_city() -> void:
+	if Game.world and Game.world.has_method("generate") and not Game.world.is_generated():
+		await Game.world.generate({seed = int(Game.arg("seed", "7")), city_size = 1})
+	if Game.state in [Game.State.MENU, Game.State.LOBBY] and Game.players and Game.players.has_method("spawn_all"):
+		Game.players.spawn_all()
 
 
 func _start_xr() -> void:
