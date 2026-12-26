@@ -10,37 +10,63 @@ config_version=5
 
 [application]
 
-config/name="Steam Frame VR"
-config/description="Cross-platform Godot 4.8 OpenXR VR game for Windows (x86_64) and Linux ARM64 (Steam Frame) with dynamic and eye-tracked foveated rendering."
-run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.8", "Mobile")
+config/name="Snowball Scuffle"
+config/description="Snowball fights in a frozen city. VR, desktop and couch, over your local network."
+run/main_scene="res://core/main.tscn"
+config/features=PackedStringArray("4.7")
+config/icon="res://icon.svg"
+
+[autoload]
+
+XRToolsUserSettings="*uid://bqgb8i74tm0t"
+XRToolsRumbleManager="*uid://by853dk86g1qw"
+Game="*res://core/game.gd"
+Settings="*res://core/settings.gd"
+Events="*res://core/events.gd"
+Net="*res://net/net.gd"
 
 [display]
 
-window/size/viewport_width=1280
-window/size/viewport_height=720
-window/vsync/vsync_mode=0
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/vsync/vsync_mode=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg")
+
+[layer_names]
+
+3d_physics/layer_1="World"
+3d_physics/layer_2="Dynamic"
+3d_physics/layer_3="Player"
+3d_physics/layer_4="Shield"
+3d_physics/layer_5="Snowman"
+3d_physics/layer_6="Powerup"
+3d_physics/layer_7="Ball"
+3d_physics/layer_8="UI"
 
 [physics]
 
+3d/physics_engine="Jolt Physics"
 common/physics_ticks_per_second=90
+common/physics_interpolation=false
+
 
 [rendering]
 
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
-textures/vram_compression/import_etc2_astc=true
-textures/vram_compression/import_s3tc_bptc=true
-anti_aliasing/quality/msaa_3d=2
 vrs/mode=2
+occlusion_culling/use_occlusion_culling=true
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/16_bits=true
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=2
 
 [xr]
 
 openxr/enabled=true
-openxr/reference_space=2
 openxr/foveation_level=3
 openxr/foveation_dynamic=true
-openxr/foveation_with_subsampled_images=true
-openxr/extensions/eye_gaze_interaction=true
-openxr/extensions/hand_tracking=true
 shaders/enabled=true

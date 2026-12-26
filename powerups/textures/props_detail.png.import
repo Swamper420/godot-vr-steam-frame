@@ -1,0 +1,30 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://bwit624k8h8cx"
+path.bptc="res://.godot/imported/props_detail.png-09b596d78034ef1030524e6d7e56435b.bptc.ctexarray"
+path.astc="res://.godot/imported/props_detail.png-09b596d78034ef1030524e6d7e56435b.astc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://powerups/textures/props_detail.png"
+dest_files=["res://.godot/imported/props_detail.png-09b596d78034ef1030524e6d7e56435b.bptc.ctexarray", "res://.godot/imported/props_detail.png-09b596d78034ef1030524e6d7e56435b.astc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=1
+slices/vertical=7

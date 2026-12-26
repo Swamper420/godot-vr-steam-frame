@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b4awtxkipd8gf"
+path="res://.godot/imported/sharpen.glsl-f76150bc437b4a64b0d4ca8392e1d5bf.res"
+
+[deps]
+
+source_file="res://atmosphere/shaders/sharpen.glsl"
+dest_files=["res://.godot/imported/sharpen.glsl-f76150bc437b4a64b0d4ca8392e1d5bf.res"]
+
+[params]
+
