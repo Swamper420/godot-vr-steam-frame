@@ -47,6 +47,7 @@ void vertex() {
 	bool dead = size <= 0.0 || t >= life || r1.z * 0.9 > amount || amount <= 0.0;
 	float d = distance(cam, c);
 	float alpha = (grain ? (blast ? 0.6 : 0.95) : (blast ? 0.62 : 0.34)) * pow(1.0 - x, grain ? 1.0 : 1.5) * smoothstep(rad * 0.4, rad * 1.4 + 0.12, d);
+	dead = dead || alpha < 0.004;
 	v_fade = vec4(dot(wp - o, n), wp.y - INSTANCE_CUSTOM.x, alpha, grain ? x * 0.35 : x * 0.4);
 	v_soft = clamp(rad * 0.4, 0.01, 0.4);
 	v_tint = vec4(COLOR.rgb, grain ? 1.0 : 0.0);

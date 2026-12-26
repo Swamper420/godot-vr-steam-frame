@@ -11,6 +11,7 @@ const Kit := preload("res://player/kit.gd")
 
 const EYE_TARGET := 1.64
 const CROUCH_DROP := 0.55
+const THROW_BASE_LIFT_DEG := 11.0  # compensates natural downward follow-through on VR grip release
 ## Pitch from the OpenXR grip pose to "fingers forward" for controllers whose handle leans differently.
 const GRIP_PITCH := {
 	"/interaction_profiles/oculus/touch_controller": -60.0, "/interaction_profiles/facebook/touch_controller_pro": -60.0,
@@ -392,7 +393,8 @@ func _let_go(s: HandState) -> void:
 		p.throw_ball(s.i, pos, v + p.velocity); return
 	var out: Vector3 = shape_throw(v) + p.velocity * 0.6
 	var a: Array = p.aim_assist(pos, out)
-	p.throw_ball(s.i, pos, a[0], origin.global_basis * s.est.angular, a[1])
+	# Negate controller pitch angular velocity so an overhand flick imparts backspin (lift) instead of topspin (dive).
+	p.throw_ball(s.i, pos, a[0], -(origin.global_basis * s.est.angular) * 0.45, a[1])
 	haptic(s.i, clampf(0.25 + v.length() * 0.05, 0.0, 0.9), 0.045)
 
 
@@ -400,8 +402,9 @@ func _let_go(s: HandState) -> void:
 static func shape_throw(v: Vector3) -> Vector3:
 	v *= float(Settings.value("throw/power"))
 	var flat := Vector3(v.x, 0, v.z)
-	if flat.length() > 0.3: v = v.rotated(flat.normalized().cross(Vector3.UP), deg_to_rad(float(Settings.value("throw/angle_offset"))))
-	return v.limit_length(28.0)
+	if flat.length() > 0.3:
+		v = v.rotated(flat.normalized().cross(Vector3.UP), deg_to_rad(THROW_BASE_LIFT_DEG + float(Settings.value("throw/angle_offset"))))
+	return v.limit_length(34.0)
 
 
 func _fingers() -> void:

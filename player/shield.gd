@@ -213,7 +213,7 @@ func _damage(amount: float) -> void:
 		broken = true; _regen_wait = 9.0
 		player.haptic(player.shield_hand, 1.0, 0.25)
 		if Game.balls and Game.balls.has_method("burst"):
-			for i in 3: Game.balls.burst(global_transform * Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), 0), normal(), 1.2)
+			for i in 3: Game.balls.burst(global_transform * Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), 0), normal(), 0.14)
 
 
 ## A flattened clump stays where the ball hit. Heights go into a small texture that bulges the snow mesh.

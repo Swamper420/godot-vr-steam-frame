@@ -64,7 +64,7 @@ var hud_anchor_wrist: Node3D
 var hud_anchor_head: Node3D
 
 var _ball_nodes: Array[MeshInstance3D] = []
-var _ball_block: Array[StaticBody3D] = []
+var _ball_block: Array[AnimatableBody3D] = []
 var _hit_body: AnimatableBody3D
 var _hit_head: AnimatableBody3D
 var _body_shape := CapsuleShape3D.new()
@@ -111,6 +111,8 @@ func setup(info: Dictionary, local: bool, p_slot: int) -> void:
 	hud_anchor_wrist = Node3D.new(); hud_anchor_wrist.name = "WristAnchor"; add_child(hud_anchor_wrist); hud_anchor_wrist.top_level = true
 	hud_anchor_head = Node3D.new(); hud_anchor_head.name = "HeadAnchor"; add_child(hud_anchor_head); hud_anchor_head.top_level = true
 	refresh(info)
+	if Game.atmosphere and Game.atmosphere.has_method("register_warmup"):
+		Game.atmosphere.register_warmup(Kit.ball_mat())
 	Settings.watch("adv/show_hitboxes", self, _show_hitboxes)
 	Settings.watch("access/colorblind", self, func(_v): _recolor())
 	Settings.watch("access/outline", self, func(_v): _recolor())
@@ -126,8 +128,8 @@ func _hitbox(zone: String, shape: Shape3D) -> AnimatableBody3D:
 
 
 ## A packed snowball held up in front of you stops an incoming one (both burst).
-func _make_block(i: int) -> StaticBody3D:
-	var b := StaticBody3D.new(); b.name = "HeldBlock%d" % i; b.collision_layer = 0; b.collision_mask = 0
+func _make_block(i: int) -> AnimatableBody3D:
+	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.name = "HeldBlock%d" % i; b.collision_layer = 0; b.collision_mask = 0
 	b.set_script(load("res://player/held_block.gd")); b.player = self; b.hand = i
 	var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.085; c.shape = s; b.add_child(c)
 	b.set_meta("zone", "ball"); add_child(b); b.top_level = true
@@ -297,8 +299,7 @@ func scoop(hand: int, pos: Vector3, quality := 0.12) -> void:
 	held_type[hand] = _next_type(); held_grow[hand] = 0.0
 	held_q[hand] = 1.0 if has_effect(Defs.Power.RAPID_PACK) or Settings.value("throw/packing") == 0 else quality
 	Events.snowball_scooped.emit(pid, hand, pos)
-	if Game.atmosphere and Game.atmosphere.has_method("stamp_snow"): Game.atmosphere.stamp_snow(pos, 0.13, 0.07)
-	if Game.balls and Game.balls.has_method("burst"): Game.balls.burst(pos, Vector3.UP, 0.35)
+	if Game.balls and Game.balls.has_method("burst"): Game.balls.burst(pos, Vector3.UP, 0.055)
 	players.broadcast("scooped", {pid = pid, hand = hand, pos = pos})
 	if held_q[hand] >= 1.0: _packed(hand)
 
@@ -519,7 +520,8 @@ func _present(delta: float) -> void:
 			b.visible = false
 		var blk := _ball_block[i]
 		var on: bool = full and is_local and float(held_q[i]) > 0.3 and not in_menu
-		blk.collision_layer = Defs.L_SHIELD if on else 0
+		var blk_layer := Defs.L_SHIELD if on else 0
+		if blk.collision_layer != blk_layer: blk.collision_layer = blk_layer
 		if on: blk.global_position = b.global_position
 	avatar.update_pose(delta)
 	pouch.update(delta)

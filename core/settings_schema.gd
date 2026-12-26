@@ -145,10 +145,10 @@ static func build() -> Array:
 	# ---------------------------------------------------------------- THROWING & SHIELD
 	_sec = "Throwing & Shield"
 	_grp = "Throwing"
-	_r("throw/power", "Throw strength", 1.35, [0.8, 2.5, 0.05], "x", "Multiplies your real arm speed.")
+	_r("throw/power", "Throw strength", 1.75, [0.8, 3.0, 0.05], "x", "Multiplies your real arm speed.")
 	_o("throw/assist", "Aim assist", 1, ["Off", "Light", "Medium", "Strong"], "Gently bends throws toward what you were aiming for.")
 	_i("throw/smoothing", "Release smoothing", 5, [2, 12, 1], "frames", "Controller frames used to measure a throw.")
-	_r("throw/release_threshold", "Release sensitivity", 0.45, [0.1, 0.9, 0.05], "", "How far the grip must open to let go.", {pct = true})
+	_r("throw/release_threshold", "Release sensitivity", 0.30, [0.1, 0.9, 0.05], "", "How far the grip must open to let go.", {pct = true})
 	_o("throw/grab_mode", "Holding snowballs", 0, ["Hold grip", "Toggle grip"], "Toggle is easier on tired hands.")
 	_o("throw/grab_button", "Grab with", 2, ["Grip", "Trigger", "Either"], "Which control picks up snow.")
 	_r("throw/angle_offset", "Throw angle trim", 0.0, [-20.0, 20.0, 1.0], "°", "Corrects throws that always land high or low.")
@@ -216,7 +216,7 @@ static func build() -> Array:
 	_sec = "Interface"
 	_grp = "HUD"
 	_o("hud/wrist", "VR status display", 0, ["Wrist watch", "Floating", "Off"], "Where health, score and powerups appear.")
-	_o("hud/wrist_hand", "Watch hand", 0, ["Shield hand", "Throwing hand"], "Which wrist wears the watch.", {needs = "hud/wrist"})
+	_o("hud/wrist_hand", "Watch hand", 1, ["Shield hand", "Throwing hand"], "Which wrist wears the watch.", {needs = "hud/wrist"})
 	_r("hud/scale", "HUD size", 1.0, [0.6, 1.8, 0.05], "x", "Size of text and icons.")
 	_r("hud/opacity", "HUD opacity", 0.9, [0.2, 1.0, 0.05], "", "Transparency of HUD elements.", {pct = true})
 	_b("hud/nameplates", "Player names", true, "Names above other players.")
